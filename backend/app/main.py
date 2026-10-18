@@ -14,9 +14,10 @@ from .models.RejectedRecord import RejectedRecord
 from fastapi import Query, HTTPException
 from sqlalchemy import func
 from sqlmodel import Session, select
-from .reporting.telemetry_report import summarize_sensor_readings
+from .reporting.telemetry_report import summarize_sensor_readings as build_telemetry_report
 from .ingestion.setup_nasa_source import setup_nasa_source
 from .services.ingestion_service import ingest_nasa_rad_data
+from .simulations.nasa_replay import run_replay
 
 app = FastAPI(title="RoverWatch API")
 
@@ -104,7 +105,7 @@ def telemetry_report(
     threshold: float = 280.0,
 ):
     try:
-        report = summarize_sensor_readings(
+        report = build_telemetry_report(
             sensor_id=sensor_id,
             metric=metric,
             threshold=threshold,
@@ -142,21 +143,40 @@ def read_sensors():
 # for a specific sensor and metric, including the 
 # count of readings above a specified threshold.
 @app.get("/sensors/summary")
+@app.get("/sensors/summary")
 def summarize_sensor_readings(
     sensor_id: int,
     metric: str,
     threshold: float = 280.0,
 ):
-   with Session(engine) as session:
-    statement = (
-        select(func.count())
-        .select_from(Telemetry)
-        .where(
-            Telemetry.sensor_id == sensor_id,
-            Telemetry.metric == metric,
-            Telemetry.value >= threshold,
+    with Session(engine) as session:
+        sensor = session.get(Sensor, sensor_id)
+
+        if sensor is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Sensor not found",
+            )
+
+        statement = (
+            select(func.count())
+            .select_from(Telemetry)
+            .where(
+                Telemetry.sensor_id == sensor_id,
+                Telemetry.metric == metric,
+                Telemetry.value >= threshold,
+            )
         )
-    )
+
+        reading_count = session.exec(statement).one()
+
+        return {
+            "sensor_id": sensor_id,
+            "metric": metric,
+            "threshold": threshold,
+            "comparison": "greater_than_or_equal",
+            "reading_count": reading_count,
+        }
 
     reading_count = session.exec(statement).one()
 
@@ -226,10 +246,19 @@ def read_one_ingestion_run(run_id: int):
 @app.get("/ingestion/runs/{run_id}/rejected")
 def read_rejected_records(run_id: int):
     with Session(engine) as session:
+        run = session.get(IngestionRun, run_id)
+
+        if run is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Ingestion run not found",
+            )
+
         statement = select(RejectedRecord).where(
             RejectedRecord.ingestion_run_id == run_id
         )
-        return session.exec(statement).all()   
+
+        return session.exec(statement).all()  
 ##_________________________Monitoring and Alerts________________________
 ##GET /threshold-rules — inspect configured thresholds.
 @app.get("/threshold-rules")
@@ -239,9 +268,22 @@ def read_threshold_rules():
         return session.exec(statement).all()
 #Get All alerts from the database
 @app.get("/alerts")
-def read_alerts():
+def read_alerts(
+    severity: str | None = None,
+    limit: int = Query(default=50, ge=1, le=100),
+):
     with Session(engine) as session:
         statement = select(Alert)
+
+        if severity is not None:
+            statement = statement.where(
+                Alert.severity == severity
+            )
+
+        statement = statement.order_by(
+            Alert.timestamp.desc()
+        ).limit(limit)
+
         return session.exec(statement).all()
 #Get alert by id from the database
 @app.get("/alerts/{alert_id}", response_model=Alert)
@@ -310,9 +352,15 @@ def create_threshold_rule(rule: ThresholdRuleCreate):
 
         if rule.warning_limit >= rule.critical_limit:
             raise HTTPException(
-                status_code=422,
-                detail="warning_limit must be less than critical_limit",
-            )
+        status_code=422,
+        detail="warning_limit must be less than critical_limit",
+    )
+
+        if rule.comparison != "greater":
+            raise HTTPException(
+        status_code=422,
+        detail="comparison must be 'greater'",
+    )
 
         db_rule = ThresholdRule.model_validate(rule)
 
@@ -321,3 +369,24 @@ def create_threshold_rule(rule: ThresholdRuleCreate):
         session.refresh(db_rule)
 
         return db_rule
+#_________________________Data Source Management________________________
+@app.get("/data-sources")
+def read_data_sources():
+    with Session(engine) as session:
+        statement = select(DataSource)
+        return session.exec(statement).all()
+@app.get("/sensor-mappings")
+def read_sensor_mappings():
+    with Session(engine) as session:
+        statement = select(SensorDataMapping)
+        return session.exec(statement).all()
+#_________________________NASA Replay Simulation________________________
+@app.post("/replay/nasa")
+def run_nasa_replay(
+    speed: float = Query(default=1000.0, gt=0),
+):
+    run_replay(speed=speed)
+    return {
+        "message": "NASA replay completed",
+        "speed": speed,
+    }

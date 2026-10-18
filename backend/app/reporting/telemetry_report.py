@@ -50,7 +50,7 @@ def summarize_sensor_readings(
             "sensor_id": sensor_id,
             "sensor_name": sensor.name,
             "metric": metric,
-            "count": row[0],
+            "reading_count": row[0],
             "minimum": row[1],
             "maximum": row[2],
             "average": row[3],
@@ -72,7 +72,7 @@ if __name__ == "__main__":
     print("---------------------------")
     print(f"Sensor: {report['sensor_name']}")
     print(f"Metric: {report['metric']}")
-    print(f"Readings: {report['count']}")
+    print(f"Readings: {report['reading_count']}")
     print(f"Minimum: {report['minimum']:.2f} K")
     print(f"Maximum: {report['maximum']:.2f} K")
     print(f"Average: {report['average']:.2f} K")

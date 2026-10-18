@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlmodel import SQLModel, Field
 import httpx
 RAD_SENSOR_TEMPERATURE_FIELDS={
@@ -10,15 +10,16 @@ RAD_SENSOR_TEMPERATURE_FIELDS={
     "TB Sensor 2C": 20,
 }
 class Telemetry(SQLModel):
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     metric: str
     value: float
     unit: str
 
-def parse_rad_row(
-    row: str,
-    metric: str,
-) -> Telemetry:
+def parse_rad_row(row: str,metric: str,) -> Telemetry:
+    if metric not in RAD_SENSOR_TEMPERATURE_FIELDS:
+            raise ValueError(
+            f"Unsupported telemetry metric: {metric}"
+        )
     fields = row.split()
 
     if len(fields) != 39:

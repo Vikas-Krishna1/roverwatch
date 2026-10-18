@@ -335,5 +335,80 @@ def test_read_rejected_records_for_missing_run():
         "/ingestion/runs/999999999/rejected"
     )
 
+    assert response.status_code == 404
+def test_create_threshold_rule():
+    response = client.post(
+        "/threshold-rules",
+        json={
+            "sensor_id": 7,
+            "warning_limit": 270,
+            "critical_limit": 290,
+            "comparison": "greater",
+        },
+    )
+
     assert response.status_code == 200
-    assert response.json() == []
+
+    data = response.json()
+    assert data["sensor_id"] == 7
+    assert data["warning_limit"] == 270
+    assert data["critical_limit"] == 290
+    assert data["comparison"] == "greater"
+def test_create_threshold_rule_invalid_limits():
+    response = client.post(
+        "/threshold-rules",
+        json={
+            "sensor_id": 7,
+            "warning_limit": 300,
+            "critical_limit": 290,
+            "comparison": "greater",
+        },
+    )
+
+    assert response.status_code == 422
+def test_sensor_summary_not_found():
+    response = client.get(
+        "/sensors/summary",
+        params={
+            "sensor_id": 999999999,
+            "metric": "TB Sensor 1A",
+        },
+    )
+
+    assert response.status_code == 404
+def test_read_alerts_with_severity_filter():
+    response = client.get(
+        "/alerts",
+        params={"severity": "critical"},
+    )
+
+    assert response.status_code == 200
+    assert isinstance(response.json(), list)
+
+    for alert in response.json():
+        assert alert["severity"] == "critical"
+def test_read_alerts_with_limit():
+    response = client.get(
+        "/alerts",
+        params={"limit": 1},
+    )
+
+    assert response.status_code == 200
+    assert isinstance(response.json(), list)
+    assert len(response.json()) <= 1
+def test_create_threshold_rule_invalid_comparison():
+    response = client.post(
+        "/threshold-rules",
+        json={
+            "sensor_id": 7,
+            "warning_limit": 270,
+            "critical_limit": 290,
+            "comparison": "less",
+        },
+    )
+
+    assert response.status_code == 422
+def test_nasa_replay_invalid_speed():
+    response = client.post("/replay/nasa?speed=0")
+
+    assert response.status_code == 422

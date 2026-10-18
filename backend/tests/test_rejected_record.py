@@ -1,59 +1,61 @@
 from sqlmodel import Session, select
-from app.database import engine
+
 from app.models.IngestionRun import IngestionRun
 from app.models.RejectedRecord import RejectedRecord
 from app.ingestion.telemetry_processor import parse_rad_row
 
 
-malformed_row = "this is a deliberately malformed row"
+def test_malformed_row_is_rejected():
+    malformed_row = "this is a deliberately malformed row"
 
-with Session(engine) as session:
-    run = IngestionRun(
-        source_url="test://rejected-record",
-        status="running",
-    )
-    session.add(run)
-    session.commit()
-    session.refresh(run)
+    from app.main import engine
 
-    run_id = run.id
-
-    try:
-        parse_rad_row(malformed_row)
-
-    except (ValueError, TypeError, IndexError) as exc:
-        session.add(
-            RejectedRecord(
-                ingestion_run_id=run_id,
-                source_row_number=1,
-                raw_row=malformed_row,
-                reason=str(exc)[:500],
-            )
+    with Session(engine) as session:
+        run = IngestionRun(
+            source_url="test://rejected-record",
+            status="running",
         )
-
-        run.rejected_count = 1
-        run.status = "completed"
         session.add(run)
         session.commit()
+        session.refresh(run)
 
-        print("Test run:", run_id)
-        print("Status:", run.status)
-        print("Rejected count:", run.rejected_count)
-        print("Reason:", str(exc))
+        run_id = run.id
 
-    else:
-        run.status = "failed"
-        session.add(run)
-        session.commit()
-        raise AssertionError("Malformed row was unexpectedly accepted")
+        try:
+            parse_rad_row(malformed_row)
 
-with Session(engine) as session:
-    saved = session.get(IngestionRun, run_id)
-    rejected = session.exec(
-    select(RejectedRecord).where(
-        RejectedRecord.ingestion_run_id == run_id
-    )
-).all()
+        except (ValueError, TypeError, IndexError) as exc:
+            session.add(
+                RejectedRecord(
+                    ingestion_run_id=run_id,
+                    source_row_number=1,
+                    raw_row=malformed_row,
+                    reason=str(exc)[:500],
+                )
+            )
 
-    print("Saved rejection records:", len(rejected))
-    print("Saved run status:", saved.status)
+            run.rejected_count = 1
+            run.status = "completed"
+            session.add(run)
+            session.commit()
+
+        else:
+            run.status = "failed"
+            session.add(run)
+            session.commit()
+            raise AssertionError(
+                "Malformed row was unexpectedly accepted"
+            )
+
+        saved = session.get(IngestionRun, run_id)
+        rejected = session.exec(
+            select(RejectedRecord).where(
+                RejectedRecord.ingestion_run_id == run_id
+            )
+        ).all()
+
+        assert saved is not None
+        assert saved.status == "completed"
+        assert saved.rejected_count == 1
+        assert len(rejected) == 1
+        assert rejected[0].raw_row == malformed_row
