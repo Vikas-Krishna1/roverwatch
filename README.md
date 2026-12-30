@@ -1,104 +1,235 @@
-# RoverWatch: Rover Telemetry and Health Monitoring System
+# RoverWatch
 
-**By:** Vikas Krishna  
-**Major:** Information Systems + Mechanical Engineering
+**A rover telemetry ingestion, data validation, and health-monitoring platform built with Python, FastAPI, SQLModel, React, and Plotly.**
 
-## Overview
+RoverWatch is a software-first engineering project that models a planetary rover's telemetry and operational health-monitoring workflow.
 
-RoverWatch is a software-first engineering project that simulates a planetary rover's telemetry pipeline and monitors operational health.
+The platform ingests simulated and NASA-derived rover telemetry, validates incoming records, stores measurements, evaluates component health, and presents operational information through a monitoring dashboard.
 
-The system generates and receives simulated sensor readings, validates and stores telemetry in a relational database, evaluates configurable health thresholds, and displays system status through an interactive dashboard.
+It connects software engineering and information systems concepts—including APIs, databases, data pipelines, and visualization—with engineering telemetry such as battery voltage, motor temperature, wheel velocity, and distance traveled.
 
-RoverWatch combines Information Systems concepts such as databases, SQL, APIs, and visualization with Mechanical Engineering concepts such as temperature monitoring, wheel speed, battery behavior, and component operating limits.
+## Project Objectives
 
-## Problem Statement
+- Build an end-to-end telemetry ingestion pipeline.
+- Validate structured sensor data before persistence.
+- Organize telemetry into a relational database.
+- Monitor component health using configurable thresholds.
+- Provide historical telemetry visualization.
+- Test API behavior and data-ingestion workflows.
 
-Engineering sensor readings are useful when they are organized, analyzed, and connected to system conditions.
+## Key Features
 
-RoverWatch demonstrates an end-to-end workflow for transforming raw rover measurements into persistent records, visual trends, and actionable health alerts.
+### Telemetry Ingestion
 
-## Main Features
+- Python-based telemetry generation and ingestion.
+- FastAPI endpoints for telemetry operations.
+- Support for simulated and NASA-derived rover datasets.
+- Structured sensor records and timestamped measurements.
+- Input validation and rejected-record handling.
 
-- Simulated rover telemetry
-  - Battery voltage
-  - Motor temperature
-  - Wheel speed
-  - Distance traveled
-- Python telemetry generator
-- Data-ingestion API
-- Relational database with timestamped readings
-- Component information and health status
-- Configurable warning and critical thresholds
-- Interactive monitoring dashboard
-- Historical telemetry charts
-- Alert history
-- Automated tests for:
-  - Normal readings
-  - Threshold violations
-  - Invalid data
-- Future option for physical sensor/microcontroller integration
+### Data Management
+
+- Relational data model using SQLModel and SQLAlchemy.
+- SQLite persistence.
+- Structured rover, sensor, component, and telemetry records.
+- Data-source and ingestion-run tracking.
+- Historical telemetry retrieval.
+
+### Health Monitoring
+
+- Configurable warning and critical thresholds.
+- Component health evaluation.
+- Monitoring of battery voltage, motor temperature, wheel velocity, and distance.
+- Alert history and operational status.
+
+### Dashboard and Visualization
+
+- React-based monitoring interface.
+- Interactive Plotly telemetry charts.
+- Historical data visualization.
+- Component and sensor monitoring.
+- Threshold-based health indicators.
+
+### Automated Testing
+
+- Automated backend tests using pytest.
+- API testing with HTTPX.
+- Validation and ingestion test coverage.
+- Tests for normal readings, invalid records, and threshold behavior.
+
+## System Architecture
+
+```text
+          TELEMETRY SOURCES
+                  |
+        +---------+---------+
+        |                   |
+        v                   v
+  Simulated Data       NASA-Derived Data
+        |                   |
+        +---------+---------+
+                  |
+                  v
+          FastAPI Backend
+                  |
+                  v
+          Data Validation
+                  |
+          +-------+-------+
+          |               |
+          v               v
+      Valid Records   Rejected Records
+          |
+          v
+    SQLModel / SQLAlchemy
+          |
+          v
+      SQLite Database
+          |
+          v
+   Health & Threshold Logic
+          |
+     +----+-----+
+     |          |
+     v          v
+  Alerts    Historical Data
+     |          |
+     +----+-----+
+          |
+          v
+    React / Plotly
+      Dashboard
+```
+
+## Performance and Testing
+
+The telemetry ingestion workflow was evaluated with the following measured results:
+
+| Metric | Result |
+|---|---:|
+| Processing throughput | 110 records/second |
+| Validated telemetry records | 616 |
+| Automated tests | 31 |
+
+These figures describe the tested project configuration and workload, not a guarantee of performance under every deployment condition.
 
 ## Technology Stack
 
-### Frontend
+| Layer | Technologies |
+|---|---|
+| Backend | Python, FastAPI, Uvicorn |
+| Data Modeling | SQLModel, SQLAlchemy |
+| Database | SQLite, SQL |
+| Frontend | React, TypeScript, Vite |
+| Visualization | Plotly |
+| Testing | pytest, HTTPX |
+| Development | Git, GitHub, Python virtual environments |
 
-- React
-- TypeScript
-- Vite
-- Plotly
+## Running Locally
 
-### Backend
+### Prerequisites
 
-- Python
-- FastAPI
-- Uvicorn
-- SQLModel / SQLAlchemy
-
-### Database
-
-- SQLite
-- SQL
-
-### Testing
-
-- pytest
-- HTTPX
-
-### Development
-
+- Python 3
+- pip
 - Git
-- GitHub
-- VS Code
+- Node.js and npm for the frontend
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Vikas-Krishna1/roverwatch.git
+cd roverwatch
+```
+
+### 2. Create a project-specific Python environment
+
+**macOS / Linux**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**Windows**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+### 3. Install backend dependencies
+
+Install the Python packages required by the backend, including FastAPI, Uvicorn, SQLModel, and the project's other dependencies.
+
+### 4. Start the backend API
+
+From the repository root:
+
+```bash
+uvicorn app.main:app --app-dir backend --reload
+```
+
+The API root and health endpoints are:
+
+```text
+http://127.0.0.1:8000/
+http://127.0.0.1:8000/health
+```
+
+FastAPI interactive documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 5. Run automated tests
+
+From the repository root, with the project environment activated:
+
+```bash
+pytest
+```
+
+### 6. Start the frontend
+
+Install the frontend dependencies and run the development script defined in the frontend package configuration.
 
 ## Project Scope
 
-The initial version of RoverWatch uses simulated telemetry and runs locally.
+RoverWatch is a software-first telemetry and health-monitoring project. It uses simulated data and NASA-derived datasets to demonstrate data ingestion, validation, persistence, and visualization.
 
-The initial project does **not** include:
+It does not currently represent a physical rover deployment or autonomous navigation system.
 
-- Physical rover hardware
-- Specialized electronics
-- Cloud infrastructure
-- Autonomous navigation
-- Machine learning models
+## Future Development
 
-Hardware and physical sensors may be considered after the software MVP is complete.
+Potential extensions include:
 
-## System Workflow
+- Physical sensor and microcontroller integration.
+- Expanded telemetry ingestion and replay.
+- Additional component health models.
+- More advanced anomaly detection.
+- Improved alert prioritization.
+- Deployment and monitoring infrastructure.
+- Expanded integration and performance testing.
 
-```text
-Simulated Sensors
-       ↓
-Telemetry Generator
-       ↓
-FastAPI Ingestion API
-       ↓
-Validation
-       ↓
-SQLite Database
-       ↓
-Health / Threshold Evaluation
-       ↓
-Alerts + Historical Data
-       ↓
-React Dashboard
+## Engineering Focus
+
+RoverWatch demonstrates practical experience with:
+
+- Telemetry ingestion and data engineering.
+- REST API design and implementation.
+- Relational database modeling.
+- Data validation and persistence.
+- Engineering health monitoring.
+- Interactive data visualization.
+- Automated API and integration testing.
+
+## Author
+
+**Vikas Krishna**
+
+Information Systems student at Stony Brook University.
+
+GitHub: [Vikas-Krishna1](https://github.com/Vikas-Krishna1)
+
+Repository: [RoverWatch](https://github.com/Vikas-Krishna1/roverwatch)
